@@ -215,11 +215,9 @@ describe('Checkout UPI Payment & Proof Submission Flow', () => {
     vi.clearAllMocks();
     localStorage.clear();
     window.scrollTo = vi.fn();
-    URL.createObjectURL = vi.fn(() => 'blob:mock-preview-url');
-    URL.revokeObjectURL = vi.fn();
   });
 
-  it('requires payment screenshot and valid 12-digit UTR before submitting', async () => {
+  it('requires valid 12-digit UTR before submitting', async () => {
     localStorage.setItem('browtiful_strokes_cart', JSON.stringify(sampleCart));
 
     render(
@@ -234,18 +232,17 @@ describe('Checkout UPI Payment & Proof Submission Flow', () => {
 
     fillShippingForm();
 
-    // Enter invalid 6-digit UTR and no screenshot
+    // Enter invalid 6-digit UTR
     fireEvent.change(screen.getByLabelText(/12-Digit UTR/i), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: /Place Order ₹360/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Payment screenshot is required/i)).toBeDefined();
-      expect(screen.getByText(/Please enter a valid 12-digit UTR/i)).toBeDefined();
+      expect(screen.getAllByText(/Please enter a valid 12-digit UTR/i).length).toBeGreaterThan(0);
     });
     expect(orderApi.createOrder).not.toHaveBeenCalled();
   });
 
-  it('renders UPI deep link with shipping-inclusive total and submits screenshot + 12-digit UTR', async () => {
+  it('renders UPI deep link with shipping-inclusive total and submits 12-digit UTR', async () => {
     localStorage.setItem('browtiful_strokes_cart', JSON.stringify(sampleCart));
 
     orderApi.createOrder.mockResolvedValue({
@@ -283,10 +280,6 @@ describe('Checkout UPI Payment & Proof Submission Flow', () => {
       expect(upiLink.getAttribute('href')).toContain('am=360.00');
     });
 
-    const mockFile = new File(['dummy-image'], 'payment.png', { type: 'image/png' });
-    const fileInput = document.getElementById('payment-screenshot');
-    fireEvent.change(fileInput, { target: { files: [mockFile] } });
-
     fireEvent.change(screen.getByLabelText(/12-Digit UTR/i), { target: { value: '412345678901' } });
 
     const submitBtn = screen.getByRole('button', { name: /Place Order ₹360/i });
@@ -311,7 +304,6 @@ describe('Checkout UPI Payment & Proof Submission Flow', () => {
       shippingCharge: 60,
       totalAmount: 360,
       utrNumber: '412345678901',
-      paymentScreenshot: mockFile,
     });
 
     await waitFor(() => {

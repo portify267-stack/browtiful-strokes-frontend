@@ -8,7 +8,6 @@ export const createOrder = async (orderData) => {
       ...orderData,
       paymentMethod: 'UPI_MANUAL',
       utrNumber: orderData.utrNumber,
-      paymentScreenshot: '/images/fallback.svg',
       paymentStatus: 'Pending Verification',
       orderStatus: 'PENDING',
       createdAt: new Date().toISOString(),
@@ -24,20 +23,12 @@ export const createOrder = async (orderData) => {
     };
   }
 
-  const formData = new FormData();
-  formData.append('customerName', orderData.customerName);
-  formData.append('phone', orderData.phone);
-  formData.append('address', JSON.stringify(orderData.address));
-  formData.append('items', JSON.stringify(orderData.items));
-  formData.append('utrNumber', String(orderData.utrNumber || '').trim());
-  if (orderData.paymentScreenshot) {
-    formData.append('paymentScreenshot', orderData.paymentScreenshot);
-  }
-
-  const response = await client.post('/orders', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
+  const response = await client.post('/orders', {
+    customerName: orderData.customerName,
+    phone: orderData.phone,
+    address: orderData.address,
+    items: orderData.items,
+    utrNumber: String(orderData.utrNumber || '').trim(),
   });
   return response.data.data;
 };

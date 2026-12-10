@@ -14,8 +14,6 @@ import {
   Copy,
   Check,
   ExternalLink,
-  ZoomIn,
-  X,
 } from 'lucide-react';
 import { getAdminOrderByIdApi, verifyOrderPayment, getImageUrl } from '../services/adminApi';
 import { useToast } from '../../context/ToastContext';
@@ -31,7 +29,6 @@ const AdminOrderDetails = () => {
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
-  const [isScreenshotZoomed, setIsScreenshotZoomed] = useState(false);
 
   useEffect(() => {
     const fetchOrderDetails = async () => {
@@ -247,61 +244,37 @@ const AdminOrderDetails = () => {
               </div>
 
               {order.utrNumber && (
-                <div>
-                  <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
-                    12-Digit UTR Number
+                <div className="bg-white border border-forest/20 rounded-xl p-3 space-y-1.5">
+                  <p className="text-charcoal/60 text-[10px] uppercase tracking-wider font-bold">
+                    12-Digit UTR / UPI Ref Number
                   </p>
-                  <div className="mt-1 flex items-center justify-between gap-2 bg-beige/30 p-2 rounded-lg border border-beige/60">
-                    <span className="font-mono font-bold text-charcoal text-xs select-all">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-forest text-sm tracking-wide select-all">
                       {order.utrNumber}
                     </span>
                     <button
                       type="button"
                       onClick={handleCopyUtr}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold bg-white hover:bg-beige/40 border border-beige/80 rounded text-forest cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold bg-forest text-cream hover:bg-forest-light rounded-lg cursor-pointer transition-colors"
                     >
-                      {copiedUtr ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedUtr ? 'Copied' : 'Copy'}</span>
+                      {copiedUtr ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedUtr ? 'Copied' : 'Copy UTR'}</span>
                     </button>
                   </div>
                 </div>
               )}
 
               {order.paymentScreenshot && (
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
-                      Payment Screenshot
-                    </p>
-                    <a
-                      href={getImageUrl(order.paymentScreenshot)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest hover:underline"
-                    >
-                      <span>View Full Image</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsScreenshotZoomed(true)}
-                    className="group relative w-full block rounded-xl overflow-hidden border border-beige/80 bg-white cursor-zoom-in"
+                <div className="pt-1">
+                  <a
+                    href={getImageUrl(order.paymentScreenshot)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-charcoal/60 hover:text-forest hover:underline"
                   >
-                    <img
-                      src={getImageUrl(order.paymentScreenshot)}
-                      alt="Customer UPI payment screenshot"
-                      className="w-full max-h-60 object-contain bg-beige/10"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = '/images/fallback.svg';
-                      }}
-                    />
-                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-charcoal/80 text-cream text-[10px] font-semibold opacity-90 group-hover:opacity-100">
-                      <ZoomIn className="w-3 h-3" />
-                      Click to zoom
-                    </span>
-                  </button>
+                    <span>View legacy payment attachment</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
               )}
 
@@ -491,33 +464,6 @@ const AdminOrderDetails = () => {
           </div>
         </div>
       </div>
-
-      {/* Screenshot Zoom Lightbox Modal */}
-      {isScreenshotZoomed && order.paymentScreenshot && (
-        <div
-          onClick={() => setIsScreenshotZoomed(false)}
-          className="fixed inset-0 z-50 bg-charcoal/80 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full bg-white rounded-2xl p-3 shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setIsScreenshotZoomed(false)}
-              aria-label="Close zoomed screenshot"
-              className="absolute top-3 right-3 p-2 rounded-full bg-charcoal text-cream hover:bg-charcoal/80 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <img
-              src={getImageUrl(order.paymentScreenshot)}
-              alt="Zoomed customer UPI payment screenshot"
-              className="w-full max-h-[80vh] object-contain rounded-xl"
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 };

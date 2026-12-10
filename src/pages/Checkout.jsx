@@ -17,8 +17,6 @@ import {
   Smartphone,
   Copy,
   Check,
-  Upload,
-  X,
   ShieldCheck,
   QrCode,
 } from 'lucide-react';
@@ -29,9 +27,6 @@ import { resolveProductImageUrl } from '../utils/productUtils';
 import { calculateShipping } from '../utils/shippingUtils';
 import { buildUpiDeepLink } from '../utils/upiUtils';
 
-const MAX_SCREENSHOT_SIZE = 5 * 1024 * 1024;
-const ALLOWED_SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-
 const Checkout = () => {
   const { cart, getSubtotal, clearCart } = useCart();
   const { showToast } = useToast();
@@ -40,9 +35,6 @@ const Checkout = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderError, setOrderError] = useState(null);
   const [copiedField, setCopiedField] = useState(null);
-  const [screenshotFile, setScreenshotFile] = useState(null);
-  const [screenshotPreview, setScreenshotPreview] = useState(null);
-  const [screenshotError, setScreenshotError] = useState(null);
   const [utrNumber, setUtrNumber] = useState('');
   const [utrError, setUtrError] = useState(null);
   const [paymentSettings, setPaymentSettings] = useState({
@@ -141,14 +133,6 @@ const Checkout = () => {
       : `${MEDIA_URL}${paymentSettings.fallbackQrUrl.startsWith('/') ? '' : '/'}${paymentSettings.fallbackQrUrl}`
     : null;
 
-  useEffect(() => {
-    return () => {
-      if (screenshotPreview) {
-        URL.revokeObjectURL(screenshotPreview);
-      }
-    };
-  }, [screenshotPreview]);
-
   const handleCopy = async (text, fieldKey, label) => {
     try {
       if (navigator.clipboard?.writeText) {
@@ -164,40 +148,6 @@ const Checkout = () => {
     }
   };
 
-  const handleScreenshotChange = (e) => {
-    const file = e.target.files?.[0];
-    setScreenshotError(null);
-    if (!file) return;
-
-    if (!ALLOWED_SCREENSHOT_TYPES.includes(file.type)) {
-      setScreenshotError('Please upload a valid JPEG, PNG, or WEBP image.');
-      e.target.value = '';
-      return;
-    }
-
-    if (file.size > MAX_SCREENSHOT_SIZE) {
-      setScreenshotError('Screenshot file size must be 5MB or less.');
-      e.target.value = '';
-      return;
-    }
-
-    if (screenshotPreview) {
-      URL.revokeObjectURL(screenshotPreview);
-    }
-
-    setScreenshotFile(file);
-    setScreenshotPreview(URL.createObjectURL(file));
-  };
-
-  const handleRemoveScreenshot = () => {
-    if (screenshotPreview) {
-      URL.revokeObjectURL(screenshotPreview);
-    }
-    setScreenshotFile(null);
-    setScreenshotPreview(null);
-    setScreenshotError(null);
-  };
-
   const handleUtrChange = (e) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 12);
     setUtrNumber(digitsOnly);
@@ -207,21 +157,10 @@ const Checkout = () => {
   };
 
   const onSubmitOrder = async (formData) => {
-    let hasPaymentProofError = false;
-
-    if (!screenshotFile) {
-      setScreenshotError('Payment screenshot is required.');
-      hasPaymentProofError = true;
-    }
-
     const cleanedUtr = utrNumber.trim();
     if (!/^\d{12}$/.test(cleanedUtr)) {
       setUtrError('Please enter a valid 12-digit UTR / UPI Reference number.');
-      hasPaymentProofError = true;
-    }
-
-    if (hasPaymentProofError) {
-      showToast('Please upload your UPI payment screenshot and enter a valid 12-digit UTR number.', 'error');
+      showToast('Please enter a valid 12-digit UTR / UPI Reference number.', 'error');
       return;
     }
 
@@ -249,7 +188,6 @@ const Checkout = () => {
         shippingCharge: shippingCharge,
         totalAmount: grandTotal,
         utrNumber: cleanedUtr,
-        paymentScreenshot: screenshotFile,
       };
 
       const orderResult = await createOrder(orderPayload);
@@ -565,100 +503,34 @@ const Checkout = () => {
                   </p>
                 </div>
 
-                {/* 3. Required Payment Proof Inputs */}
-                <div className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="payment-screenshot"
-                      className="block text-xs font-semibold text-charcoal/70 uppercase tracking-wide mb-1.5"
-                    >
-                      Payment Screenshot (JPEG, PNG, WEBP, Max 5MB) *
-                    </label>
-
-                    {!screenshotPreview ? (
-                      <label
-                        htmlFor="payment-screenshot"
-                        className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-lg p-5 cursor-pointer transition-colors ${
-                          screenshotError
-                            ? 'border-errorred-text/50 bg-errorred/10'
-                            : 'border-beige hover:border-forest bg-cream/30'
-                        }`}
-                      >
-                        <Upload className="w-6 h-6 text-forest" />
-                        <span className="text-xs font-semibold text-forest">
-                          Click to upload payment screenshot
-                        </span>
-                        <span className="text-[11px] text-charcoal/50">
-                          Supports JPG, PNG, WEBP up to 5MB
-                        </span>
-                      </label>
-                    ) : (
-                      <div className="relative inline-flex items-center gap-3 p-3 bg-cream/40 border border-beige/60 rounded-lg">
-                        <img
-                          src={screenshotPreview}
-                          alt="Payment screenshot preview"
-                          className="w-16 h-16 object-cover rounded border border-beige/60"
-                        />
-                        <div className="text-xs min-w-0">
-                          <p className="font-semibold text-forest truncate max-w-[200px]">
-                            {screenshotFile?.name}
-                          </p>
-                          <p className="text-[11px] text-charcoal/50">
-                            {screenshotFile ? `${(screenshotFile.size / 1024).toFixed(1)} KB` : ''}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleRemoveScreenshot}
-                          aria-label="Remove screenshot"
-                          className="p-1.5 rounded-full bg-white border border-beige hover:bg-errorred/20 text-charcoal/70 cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-
-                    <input
-                      id="payment-screenshot"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleScreenshotChange}
-                      className="sr-only"
-                    />
-
-                    {screenshotError && (
-                      <p className="text-errorred-text text-[11px] mt-1 font-medium">{screenshotError}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="utr-number"
-                      className="block text-xs font-semibold text-charcoal/70 uppercase tracking-wide mb-1"
-                    >
-                      12-Digit UTR / UPI Transaction Reference Number *
-                    </label>
-                    <input
-                      id="utr-number"
-                      type="text"
-                      maxLength={12}
-                      inputMode="numeric"
-                      value={utrNumber}
-                      onChange={handleUtrChange}
-                      placeholder="Enter 12-digit UTR number (e.g., 412345678901)"
-                      className={`w-full px-4 py-2.5 text-sm font-mono rounded-md border bg-white text-charcoal transition-all duration-200 ${
-                        utrError
-                          ? 'border-errorred-text/50 focus:ring-1 focus:ring-errorred-text focus:border-errorred-text'
-                          : 'border-beige focus:border-forest focus:ring-1 focus:ring-forest'
-                      }`}
-                    />
-                    <p className="text-[11px] text-charcoal/60 mt-1">
-                      Find the 12-digit UPI Ref ID / UTR in your GPay, PhonePe, or Paytm transaction details after paying.
-                    </p>
-                    {utrError && (
-                      <p className="text-errorred-text text-[11px] mt-1 font-medium">{utrError}</p>
-                    )}
-                  </div>
+                {/* 3. Required 12-Digit UTR Proof Input */}
+                <div className="space-y-2 bg-cream/40 border border-beige/60 rounded-lg p-4">
+                  <label
+                    htmlFor="utr-number"
+                    className="block text-xs font-bold text-forest uppercase tracking-wide"
+                  >
+                    12-Digit UTR / UPI Transaction Reference Number *
+                  </label>
+                  <input
+                    id="utr-number"
+                    type="text"
+                    maxLength={12}
+                    inputMode="numeric"
+                    value={utrNumber}
+                    onChange={handleUtrChange}
+                    placeholder="Enter 12-digit UTR number (e.g., 412345678901)"
+                    className={`w-full px-4 py-3 text-sm font-mono font-semibold rounded-md border bg-white text-charcoal transition-all duration-200 ${
+                      utrError
+                        ? 'border-errorred-text/50 focus:ring-1 focus:ring-errorred-text focus:border-errorred-text'
+                        : 'border-beige focus:border-forest focus:ring-1 focus:ring-forest'
+                    }`}
+                  />
+                  <p className="text-[11px] text-charcoal/70 leading-relaxed">
+                    After completing the payment, open your transaction details in <strong>GPay</strong> (UPI Transaction ID), <strong>PhonePe</strong> (UTR), or <strong>Paytm</strong> (UPI Ref No.) and enter the 12-digit number above.
+                  </p>
+                  {utrError && (
+                    <p className="text-errorred-text text-[11px] mt-1 font-medium">{utrError}</p>
+                  )}
                 </div>
               </div>
 
