@@ -25,6 +25,7 @@ const AdminCategories = lazy(() => import('./admin/pages/AdminCategories'));
 const AdminOrders = lazy(() => import('./admin/pages/AdminOrders'));
 const AdminOrderDetails = lazy(() => import('./admin/pages/AdminOrderDetails'));
 const AdminSales = lazy(() => import('./admin/pages/AdminSales'));
+const AdminPaymentSettings = lazy(() => import('./admin/pages/AdminPaymentSettings'));
 const AdminLayout = lazy(() => import('./admin/layouts/AdminLayout'));
 import ProtectedAdminRoute from './admin/routes/ProtectedAdminRoute';
 
@@ -110,6 +111,7 @@ function App() {
                 <Route path="/admin/orders" element={<AdminOrders />} />
                 <Route path="/admin/orders/:id" element={<AdminOrderDetails />} />
                 <Route path="/admin/sales" element={<AdminSales />} />
+                <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
               </Route>
             </Route>
 

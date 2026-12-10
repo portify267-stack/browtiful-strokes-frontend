@@ -11,6 +11,7 @@ import {
   X,
   UserCheck,
   Sparkles,
+  QrCode,
 } from 'lucide-react';
 import { clearAdminSession, getAdminUser } from '../utils/adminAuth';
 import { useToast } from '../../context/ToastContext';
@@ -33,6 +34,7 @@ const AdminLayout = () => {
     { label: 'Categories', path: '/admin/categories', icon: FolderTree },
     { label: 'Orders', path: '/admin/orders', icon: ShoppingBag },
     { label: 'Sales', path: '/admin/sales', icon: TrendingUp },
+    { label: 'Payment Settings', path: '/admin/payment-settings', icon: QrCode },
   ];
 
   return (

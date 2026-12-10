@@ -85,7 +85,7 @@ const TermsAndConditions = () => {
               4. Pricing & Payments
             </h2>
             <p>
-              All prices listed on our shop are subject to change. Applicable shipping charges and taxes are calculated and presented during the checkout process. You must provide valid payment credentials. Payment processing is handled by secure, PCI-compliant third-party providers (such as Razorpay).
+              All prices listed on our shop are subject to change. Applicable shipping charges and taxes are calculated and presented during the checkout process. You must provide valid payment details when completing your order.
             </p>
           </section>
 

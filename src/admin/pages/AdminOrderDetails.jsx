@@ -11,8 +11,13 @@ import {
   Clock,
   XCircle,
   Package,
+  Copy,
+  Check,
+  ExternalLink,
+  ZoomIn,
+  X,
 } from 'lucide-react';
-import { getAdminOrderByIdApi, getImageUrl } from '../services/adminApi';
+import { getAdminOrderByIdApi, verifyOrderPayment, getImageUrl } from '../services/adminApi';
 import { useToast } from '../../context/ToastContext';
 
 const AdminOrderDetails = () => {
@@ -22,6 +27,11 @@ const AdminOrderDetails = () => {
 
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [copiedUtr, setCopiedUtr] = useState(false);
+  const [showRejectBox, setShowRejectBox] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [isScreenshotZoomed, setIsScreenshotZoomed] = useState(false);
 
   useEffect(() => {
     const fetchOrderDetails = async () => {
@@ -39,6 +49,47 @@ const AdminOrderDetails = () => {
 
     fetchOrderDetails();
   }, [id, navigate, showToast]);
+
+  const handleCopyUtr = async () => {
+    if (!order?.utrNumber) return;
+    try {
+      await navigator.clipboard.writeText(order.utrNumber);
+      setCopiedUtr(true);
+      showToast('UTR number copied!', 'success');
+      setTimeout(() => setCopiedUtr(false), 2000);
+    } catch {
+      showToast('Failed to copy UTR number', 'error');
+    }
+  };
+
+  const handleVerifyAction = async (action) => {
+    if (!order?._id) return;
+    setIsVerifying(true);
+    try {
+      const updated = await verifyOrderPayment(order._id, {
+        action,
+        rejectionReason: action === 'REJECT' ? rejectionReason : undefined,
+      });
+      if (updated) {
+        setOrder(updated);
+      }
+      setShowRejectBox(false);
+      setRejectionReason('');
+      showToast(
+        action === 'APPROVE'
+          ? 'Payment approved and order verified.'
+          : 'Payment rejected and product stock restored.',
+        'success'
+      );
+    } catch (err) {
+      showToast(
+        err?.response?.data?.message || 'Failed to update payment verification status',
+        'error'
+      );
+    } finally {
+      setIsVerifying(false);
+    }
+  };
 
   const formatDate = (dateStr) => {
     if (!dateStr) return 'N/A';
@@ -58,24 +109,27 @@ const AdminOrderDetails = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'PAID':
+      case 'Payment Verified':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-successgreen text-successgreen-text border border-successgreen-text/20">
             <CheckCircle2 className="w-4 h-4" />
-            PAID
+            {status}
           </span>
         );
       case 'PENDING':
+      case 'Pending Verification':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
             <Clock className="w-4 h-4" />
-            PENDING
+            {status}
           </span>
         );
       case 'FAILED':
+      case 'Payment Rejected':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-errorred text-errorred-text border border-errorred-text/20">
             <XCircle className="w-4 h-4" />
-            FAILED
+            {status}
           </span>
         );
       default:
@@ -166,32 +220,168 @@ const AdminOrderDetails = () => {
             </div>
           </div>
 
-          {/* Payment & Razorpay Card */}
+          {/* UPI Payment Verification Card */}
           <div className="bg-cream border border-beige/80 rounded-2xl p-5 shadow-xs space-y-4">
             <h2 className="text-sm font-serif font-bold text-charcoal uppercase tracking-wider pb-2 border-b border-beige/60 flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-gold-dark" />
-              <span>Razorpay Payment Info</span>
+              <span>UPI Payment Verification</span>
             </h2>
 
             <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
+                  Payment Method
+                </span>
+                <span className="font-bold text-charcoal">
+                  {order.paymentMethod === 'UPI_MANUAL' || !order.paymentMethod
+                    ? 'UPI Manual'
+                    : order.paymentMethod}
+                </span>
+              </div>
+
               <div>
-                <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">Payment Gateway Status</p>
+                <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
+                  Payment Status
+                </p>
                 <div className="mt-1">{getStatusBadge(order.paymentStatus)}</div>
               </div>
 
-              <div>
-                <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">Razorpay Order ID</p>
-                <p className="font-mono font-bold text-charcoal text-[11px] bg-beige/30 p-2 rounded-lg border border-beige/60 mt-0.5 select-all">
-                  {order.razorpayOrderId}
-                </p>
-              </div>
-
-              {order.razorpayPaymentId && (
+              {order.utrNumber && (
                 <div>
-                  <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">Razorpay Payment ID</p>
-                  <p className="font-mono font-bold text-successgreen-text text-[11px] bg-successgreen/40 p-2 rounded-lg border border-successgreen-text/20 mt-0.5 select-all">
-                    {order.razorpayPaymentId}
+                  <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
+                    12-Digit UTR Number
                   </p>
+                  <div className="mt-1 flex items-center justify-between gap-2 bg-beige/30 p-2 rounded-lg border border-beige/60">
+                    <span className="font-mono font-bold text-charcoal text-xs select-all">
+                      {order.utrNumber}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyUtr}
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold bg-white hover:bg-beige/40 border border-beige/80 rounded text-forest cursor-pointer"
+                    >
+                      {copiedUtr ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedUtr ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {order.paymentScreenshot && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
+                      Payment Screenshot
+                    </p>
+                    <a
+                      href={getImageUrl(order.paymentScreenshot)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest hover:underline"
+                    >
+                      <span>View Full Image</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsScreenshotZoomed(true)}
+                    className="group relative w-full block rounded-xl overflow-hidden border border-beige/80 bg-white cursor-zoom-in"
+                  >
+                    <img
+                      src={getImageUrl(order.paymentScreenshot)}
+                      alt="Customer UPI payment screenshot"
+                      className="w-full max-h-60 object-contain bg-beige/10"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = '/images/fallback.svg';
+                      }}
+                    />
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-charcoal/80 text-cream text-[10px] font-semibold opacity-90 group-hover:opacity-100">
+                      <ZoomIn className="w-3 h-3" />
+                      Click to zoom
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {order.verifiedAt && (
+                <div>
+                  <p className="text-charcoal/50 text-[10px] uppercase tracking-wider font-semibold">
+                    Verified At
+                  </p>
+                  <p className="font-medium text-charcoal/80 mt-0.5">{formatDate(order.verifiedAt)}</p>
+                </div>
+              )}
+
+              {order.paymentStatus === 'Payment Rejected' && order.rejectionReason && (
+                <div className="bg-errorred/40 border border-errorred-text/20 rounded-xl p-3">
+                  <p className="text-[10px] uppercase tracking-wider font-bold text-errorred-text">
+                    Rejection Reason
+                  </p>
+                  <p className="text-xs text-errorred-text mt-1">{order.rejectionReason}</p>
+                </div>
+              )}
+
+              {order.paymentStatus === 'Pending Verification' && (
+                <div className="pt-3 border-t border-beige/60 space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={isVerifying}
+                      onClick={() => handleVerifyAction('APPROVE')}
+                      className="py-2 px-3 bg-forest hover:bg-forest-light text-cream font-bold rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {isVerifying ? 'Saving...' : 'Approve Payment'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isVerifying}
+                      onClick={() => setShowRejectBox((prev) => !prev)}
+                      className="py-2 px-3 bg-errorred hover:bg-errorred/80 text-errorred-text font-bold rounded-xl border border-errorred-text/20 text-xs transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Reject Payment
+                    </button>
+                  </div>
+
+                  {showRejectBox && (
+                    <div className="bg-beige/20 border border-beige/80 rounded-xl p-3 space-y-2.5">
+                      <label
+                        htmlFor="rejection-reason"
+                        className="block text-[11px] font-semibold text-charcoal/80"
+                      >
+                        Rejection Reason (optional)
+                      </label>
+                      <input
+                        id="rejection-reason"
+                        type="text"
+                        value={rejectionReason}
+                        onChange={(e) => setRejectionReason(e.target.value)}
+                        placeholder="e.g., Payment not received or invalid UTR"
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-beige bg-white text-charcoal"
+                      />
+                      <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2">
+                        Confirming rejection will mark the payment as rejected and automatically restore product stock.
+                      </p>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowRejectBox(false)}
+                          className="px-3 py-1.5 text-xs font-semibold text-charcoal/70 hover:text-charcoal cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isVerifying}
+                          onClick={() => handleVerifyAction('REJECT')}
+                          className="px-3 py-1.5 bg-errorred-text text-white font-bold rounded-lg text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          {isVerifying ? 'Rejecting...' : 'Confirm Reject'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -301,6 +491,33 @@ const AdminOrderDetails = () => {
           </div>
         </div>
       </div>
+
+      {/* Screenshot Zoom Lightbox Modal */}
+      {isScreenshotZoomed && order.paymentScreenshot && (
+        <div
+          onClick={() => setIsScreenshotZoomed(false)}
+          className="fixed inset-0 z-50 bg-charcoal/80 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-3xl w-full bg-white rounded-2xl p-3 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setIsScreenshotZoomed(false)}
+              aria-label="Close zoomed screenshot"
+              className="absolute top-3 right-3 p-2 rounded-full bg-charcoal text-cream hover:bg-charcoal/80 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={getImageUrl(order.paymentScreenshot)}
+              alt="Zoomed customer UPI payment screenshot"
+              className="w-full max-h-[80vh] object-contain rounded-xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

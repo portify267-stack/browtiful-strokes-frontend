@@ -1,5 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { checkoutSchema } from '../validation/checkoutSchema';
+import Checkout from '../pages/Checkout';
+import { CartProvider } from '../context/CartContext';
+import { ToastProvider } from '../context/ToastContext';
+import { UPI_CONFIG } from '../config/constants';
+import { buildUpiDeepLink } from '../utils/upiUtils';
+import * as orderApi from '../api/orderApi';
 
 describe('Checkout Form Validation (Zod Schema)', () => {
   const validData = {
@@ -157,68 +166,157 @@ describe('Weight-Based Shipping Calculation (Chennai, Other TN, Other States)', 
   });
 });
 
-import { buildRazorpayOptions } from '../utils/razorpayUtils';
+vi.mock('../api/orderApi', () => ({
+  createOrder: vi.fn(),
+}));
 
-describe('Razorpay Checkout Configuration', () => {
-  const dummyOrder = {
-    _id: 'order_test_123',
-    customerName: 'Priya Sharma',
-    phone: '9876543210',
-    email: 'priya@example.com',
-  };
-
-  const dummyRazorpayOptions = {
-    key: 'rzp_test_testkey123',
-    amount: 150000,
-    currency: 'INR',
-    name: 'Browtiful Strokes',
-    description: 'Order #order_test_123',
-    order_id: 'order_rzp_456',
-  };
-
-  it('explicitly enables UPI and standard payment methods without restrictive display blocks', () => {
-    const handler = () => {};
-    const onDismiss = () => {};
-
-    const options = buildRazorpayOptions({
-      order: dummyOrder,
-      razorpayOptions: dummyRazorpayOptions,
-      handler,
-      onDismiss,
+describe('UPI Deep Link Builder', () => {
+  it('builds a valid upi://pay link with nasheehasathik09@okaxis and shipping-inclusive total', () => {
+    const upiUrl = buildUpiDeepLink({
+      upiId: UPI_CONFIG.upiId,
+      payeeName: UPI_CONFIG.payeeName,
+      amount: 360,
+      note: 'Browtiful Strokes Order',
     });
 
-    expect(options.key).toBe('rzp_test_testkey123');
-    expect(options.amount).toBe(150000);
-    expect(options.currency).toBe('INR');
-    expect(options.order_id).toBe('order_rzp_456');
+    expect(upiUrl.startsWith('upi://pay?')).toBe(true);
+    const parsed = new URL(upiUrl);
+    expect(parsed.searchParams.get('pa')).toBe('nasheehasathik09@okaxis');
+    expect(parsed.searchParams.get('pn')).toBe('Nasheeha Sathik');
+    expect(parsed.searchParams.get('am')).toBe('360.00');
+    expect(parsed.searchParams.get('cu')).toBe('INR');
+    expect(parsed.searchParams.get('tn')).toBe('Browtiful Strokes Order');
+  });
+});
 
-    // Verify UPI and payment methods
-    expect(options.method).toBeDefined();
-    expect(options.method.upi).toBe(true);
-    expect(options.method.card).toBe(true);
-    expect(options.method.netbanking).toBe(true);
-    expect(options.method.wallet).toBe(true);
+describe('Checkout UPI Payment & Proof Submission Flow', () => {
+  const sampleCart = [
+    {
+      productId: '507f1f77bcf86cd799439011',
+      name: 'Luxury Henna Powder - 250g',
+      variant: '250g',
+      price: 150,
+      qty: 2,
+      stock: 10,
+      weight: 250,
+    },
+  ];
 
-    // Verify no restrictive config.display blocks hiding payment instruments
-    expect(options.config).toBeUndefined();
+  const fillShippingForm = () => {
+    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Priya Sharma' } });
+    fireEvent.change(screen.getByLabelText(/Phone Number/i), { target: { value: '9876543210' } });
+    fireEvent.change(screen.getByLabelText(/Street Address/i), { target: { value: '12 Temple View Lane' } });
+    fireEvent.change(screen.getByLabelText(/City/i), { target: { value: 'Chennai' } });
+    fireEvent.change(screen.getByLabelText(/State/i), { target: { value: 'Tamil Nadu' } });
+    fireEvent.change(screen.getByLabelText(/PIN Code/i), { target: { value: '600017' } });
+  };
 
-    // Verify prefill fields
-    expect(options.prefill.name).toBe('Priya Sharma');
-    expect(options.prefill.contact).toBe('9876543210');
-    expect(options.prefill.email).toBe('priya@example.com');
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    window.scrollTo = vi.fn();
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview-url');
+    URL.revokeObjectURL = vi.fn();
   });
 
-  it('provides safe fallbacks for currency, name, and description when omitted', () => {
-    const options = buildRazorpayOptions({
-      order: { customerName: 'Deepa', phone: '9988776655' },
-      razorpayOptions: { amount: 50000, order_id: 'order_abc' },
+  it('requires payment screenshot and valid 12-digit UTR before submitting', async () => {
+    localStorage.setItem('browtiful_strokes_cart', JSON.stringify(sampleCart));
+
+    render(
+      <MemoryRouter initialEntries={['/checkout']}>
+        <ToastProvider>
+          <CartProvider>
+            <Checkout />
+          </CartProvider>
+        </ToastProvider>
+      </MemoryRouter>
+    );
+
+    fillShippingForm();
+
+    // Enter invalid 6-digit UTR and no screenshot
+    fireEvent.change(screen.getByLabelText(/12-Digit UTR/i), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: /Place Order ₹360/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Payment screenshot is required/i)).toBeDefined();
+      expect(screen.getByText(/Please enter a valid 12-digit UTR/i)).toBeDefined();
+    });
+    expect(orderApi.createOrder).not.toHaveBeenCalled();
+  });
+
+  it('renders UPI deep link with shipping-inclusive total and submits screenshot + 12-digit UTR', async () => {
+    localStorage.setItem('browtiful_strokes_cart', JSON.stringify(sampleCart));
+
+    orderApi.createOrder.mockResolvedValue({
+      order: {
+        _id: 'order_12345',
+        customerName: 'Priya Sharma',
+        phone: '9876543210',
+        subtotal: 300,
+        shippingCharge: 60,
+        totalAmount: 360,
+        utrNumber: '412345678901',
+        paymentStatus: 'Pending Verification',
+      },
     });
 
-    expect(options.currency).toBe('INR');
-    expect(options.name).toBe('Browtiful Strokes');
-    expect(options.description).toBe('Service Booking / Payment');
-    expect(options.method.upi).toBe(true);
-    expect(options.prefill.email).toBe('');
+    render(
+      <MemoryRouter initialEntries={['/checkout']}>
+        <ToastProvider>
+          <CartProvider>
+            <Routes>
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/order-success" element={<div data-testid="order-success-page">Order Success</div>} />
+            </Routes>
+          </CartProvider>
+        </ToastProvider>
+      </MemoryRouter>
+    );
+
+    fillShippingForm();
+
+    // Verify UPI deep link includes nasheehasathik09@okaxis and shipping-inclusive total 360.00
+    await waitFor(() => {
+      const upiLink = screen.getByRole('link', { name: /Pay ₹360 via UPI App/i });
+      expect(upiLink.getAttribute('href')).toContain('pa=nasheehasathik09%40okaxis');
+      expect(upiLink.getAttribute('href')).toContain('am=360.00');
+    });
+
+    const mockFile = new File(['dummy-image'], 'payment.png', { type: 'image/png' });
+    const fileInput = document.getElementById('payment-screenshot');
+    fireEvent.change(fileInput, { target: { files: [mockFile] } });
+
+    fireEvent.change(screen.getByLabelText(/12-Digit UTR/i), { target: { value: '412345678901' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Place Order ₹360/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(orderApi.createOrder).toHaveBeenCalledTimes(1);
+    });
+
+    expect(orderApi.createOrder).toHaveBeenCalledWith({
+      customerName: 'Priya Sharma',
+      phone: '9876543210',
+      address: {
+        street: '12 Temple View Lane',
+        city: 'Chennai',
+        state: 'Tamil Nadu',
+        zip: '600017',
+        country: 'India',
+      },
+      items: [{ productId: '507f1f77bcf86cd799439011', qty: 2 }],
+      subtotal: 300,
+      shippingCharge: 60,
+      totalAmount: 360,
+      utrNumber: '412345678901',
+      paymentScreenshot: mockFile,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('order-success-page')).toBeDefined();
+    });
   });
 });
 

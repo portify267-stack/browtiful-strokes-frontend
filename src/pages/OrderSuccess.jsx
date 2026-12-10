@@ -33,20 +33,21 @@ const OrderSuccess = () => {
     return null;
   }
 
-  const { orderId, subtotal, shippingCharge, totalAmount, customerName } = state;
+  const { orderId, subtotal, shippingCharge, totalAmount, customerName, utrNumber, paymentStatus } = state;
+  const displayStatus = paymentStatus || 'Pending Verification';
   
   const msgText = `Hi Browtiful Strokes,
 
-I have successfully placed and paid for my order through your website.
+I have placed an order through your website and submitted my UPI payment details.
 
 Order Reference: ${orderId}
 Customer Name: ${customerName}
 Subtotal: ₹${subtotal || totalAmount}
 Shipping Charge: ₹${shippingCharge || 0}
-Total Paid: ₹${totalAmount}
-Payment Status: Paid
+Total Amount: ₹${totalAmount}${utrNumber ? `\n12-Digit UTR Number: ${utrNumber}` : ''}
+Payment Status: ${displayStatus}
 
-Please confirm that my order has been received.
+Please confirm once my payment is verified.
 
 Thank you.`;
 
@@ -62,7 +63,7 @@ Thank you.`;
         <div className="space-y-2">
           <h1 className="font-serif text-3xl font-bold text-forest">Order Placed Successfully</h1>
           <p className="text-charcoal/70 text-sm">
-            Thank you for shopping with Browtiful Strokes, {customerName}! Your payment was verified and stock has been reserved.
+            Thank you for shopping with Browtiful Strokes, {customerName}! Your order will be confirmed once your UPI payment is verified.
           </p>
         </div>
 
@@ -80,12 +81,20 @@ Thank you.`;
             <span className="font-bold text-forest">₹{shippingCharge || 0}</span>
           </div>
           <div className="flex justify-between border-t border-beige/40 pt-2">
-            <span className="text-charcoal/50 font-medium">Total Paid:</span>
+            <span className="text-charcoal/50 font-medium">Total Amount:</span>
             <span className="font-bold text-forest">₹{totalAmount}</span>
           </div>
-          <div className="flex justify-between">
+          {utrNumber && (
+            <div className="flex justify-between">
+              <span className="text-charcoal/50 font-medium">12-Digit UTR Number:</span>
+              <span className="font-mono font-bold text-forest">{utrNumber}</span>
+            </div>
+          )}
+          <div className="flex justify-between items-center">
             <span className="text-charcoal/50 font-medium">Payment Status:</span>
-            <span className="font-bold text-successgreen-text">PAID</span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+              {displayStatus}
+            </span>
           </div>
           <div className="flex justify-between border-t border-beige/40 pt-2 mt-1">
             <span className="text-charcoal/50 font-medium flex items-center gap-1">

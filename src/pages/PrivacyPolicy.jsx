@@ -87,7 +87,7 @@ const PrivacyPolicy = () => {
               4. Payment Information
             </h2>
             <p>
-              Your payment security is of utmost importance. <strong>{CONTACT_INFO.brandName}</strong> does not store or process your credit card numbers, CVVs, or online banking passwords on our servers. All payments are securely processed through our integrated third-party payment gateway provider (e.g., Razorpay) in compliance with industry PCI-DSS standards.
+              Your payment security is of utmost importance. <strong>{CONTACT_INFO.brandName}</strong> does not store or process your credit card numbers, CVVs, or online banking passwords on our servers. All payments are securely handled through verified payment channels in compliance with industry security standards.
             </p>
           </section>
 
@@ -107,7 +107,7 @@ const PrivacyPolicy = () => {
               6. Third-Party Services
             </h2>
             <p>
-              We partner with trusted third-party service providers to run our operations. These include secure payment gateways (Razorpay), courier and delivery services, and basic website hosting and analytics tools. These third parties are only granted access to the information required to execute their specific services and are obligated not to disclose or use it for any other purpose.
+              We partner with trusted third-party service providers to run our operations. These include payment processors, courier and delivery services, and basic website hosting and analytics tools. These third parties are only granted access to the information required to execute their specific services and are obligated not to disclose or use it for any other purpose.
             </p>
           </section>
 

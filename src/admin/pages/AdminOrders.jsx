@@ -18,10 +18,18 @@ const AdminOrders = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const paramStatus = (searchParams.get('paymentStatus') || 'ALL').toUpperCase();
-  const validStatus = ['ALL', 'PAID', 'PENDING', 'FAILED'].includes(paramStatus)
-    ? paramStatus
-    : 'ALL';
+  const paramStatus = searchParams.get('paymentStatus') || 'ALL';
+  const allowedStatuses = [
+    'ALL',
+    'Pending Verification',
+    'Payment Verified',
+    'Payment Rejected',
+    'PAID',
+    'PENDING',
+    'FAILED',
+  ];
+  const validStatus =
+    allowedStatuses.find((s) => s.toLowerCase() === paramStatus.toLowerCase()) || 'ALL';
 
   const [allOrders, setAllOrders] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState(validStatus);
@@ -65,13 +73,14 @@ const AdminOrders = () => {
   const filteredOrders = allOrders.filter((order) => {
     const normalizedStatus = String(order.paymentStatus || '').toUpperCase();
     const matchesStatus =
-      selectedStatus === 'ALL' || normalizedStatus === selectedStatus;
+      selectedStatus === 'ALL' || normalizedStatus === selectedStatus.toUpperCase();
 
     const term = searchTerm.trim().toLowerCase();
     const matchesSearch =
       !term ||
       order.customerName?.toLowerCase().includes(term) ||
-      order.phone?.toLowerCase().includes(term);
+      order.phone?.toLowerCase().includes(term) ||
+      order.utrNumber?.toLowerCase().includes(term);
 
     return matchesStatus && matchesSearch;
   });
@@ -104,24 +113,27 @@ const AdminOrders = () => {
     const normalized = String(status || '').toUpperCase();
     switch (normalized) {
       case 'PAID':
+      case 'PAYMENT VERIFIED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-full bg-successgreen text-successgreen-text border border-successgreen-text/20">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            PAID
+            {status}
           </span>
         );
       case 'PENDING':
+      case 'PENDING VERIFICATION':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
             <Clock className="w-3.5 h-3.5" />
-            PENDING
+            {status}
           </span>
         );
       case 'FAILED':
+      case 'PAYMENT REJECTED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-full bg-errorred text-errorred-text border border-errorred-text/20">
             <XCircle className="w-3.5 h-3.5" />
-            FAILED
+            {status}
           </span>
         );
       default:
@@ -135,9 +147,9 @@ const AdminOrders = () => {
 
   const statusTabs = [
     { label: 'All Orders', value: 'ALL' },
-    { label: 'Paid', value: 'PAID' },
-    { label: 'Pending', value: 'PENDING' },
-    { label: 'Failed', value: 'FAILED' },
+    { label: 'Pending Verification', value: 'Pending Verification' },
+    { label: 'Payment Verified', value: 'Payment Verified' },
+    { label: 'Payment Rejected', value: 'Payment Rejected' },
   ];
 
   return (
@@ -228,6 +240,7 @@ const AdminOrders = () => {
                   <th className="py-3 px-4">Order ID</th>
                   <th className="py-3 px-4">Customer Name</th>
                   <th className="py-3 px-4">Phone</th>
+                  <th className="py-3 px-4">UTR Number</th>
                   <th className="py-3 px-4">Items Qty</th>
                   <th className="py-3 px-4">Total Amount</th>
                   <th className="py-3 px-4">Payment Status</th>
@@ -252,6 +265,11 @@ const AdminOrders = () => {
 
                       {/* Phone */}
                       <td className="py-3 px-4 text-charcoal/80 font-medium">{order.phone}</td>
+
+                      {/* UTR Number */}
+                      <td className="py-3 px-4 font-mono text-charcoal/80 text-[11px]">
+                        {order.utrNumber || '—'}
+                      </td>
 
                       {/* Quantity */}
                       <td className="py-3 px-4 text-charcoal/70">{totalItemsQty} item(s)</td>

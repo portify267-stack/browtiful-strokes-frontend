@@ -16,7 +16,7 @@ const TrustHighlights = () => {
     {
       icon: CreditCard,
       title: 'Secure Online Payments',
-      description: 'Encrypted, fully verified checkouts powered by Razorpay gateways.',
+      description: 'Safe, transparent checkout and verified order processing.',
     },
   ];
 

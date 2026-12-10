@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CONTACT_INFO } from '../config/constants';
-import { Phone, Mail, MapPin, Clock, CheckCircle2 } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, CheckCircle2, ExternalLink } from 'lucide-react';
 import { SectionHeading } from '../components/common/UIStates';
 
 const Instagram = ({ className }) => (
@@ -135,17 +135,6 @@ const ContactSection = () => {
                 </div>
               </div>
             </div>
-
-            {/* Embedded Google Maps Location */}
-            <div className="rounded-lg overflow-hidden border border-beige/40 h-48 bg-beige/10">
-              <iframe
-                title="Browtiful Strokes Studio Location"
-                src="https://maps.google.com/maps?q=Old+No.+19,+New+No.+41,+1st+Floor,+South+Usman+Road,+T.+Nagar,+Chennai+600017&t=&z=16&ie=UTF8&iwloc=&output=embed"
-                className="w-full h-full border-0 grayscale opacity-80"
-                allowFullScreen=""
-                loading="lazy"
-              ></iframe>
-            </div>
           </div>
 
           {/* Contact Form */}
@@ -208,6 +197,50 @@ const ContactSection = () => {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+
+        {/* Embedded Google Maps Location */}
+        <div className="mt-8 lg:mt-12 text-left">
+          <div className="bg-cream/40 p-4 sm:p-6 rounded-2xl border border-beige/60 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="bg-forest/10 p-2.5 rounded-full text-forest">
+                  <MapPin className="w-5 h-5 text-forest" />
+                </div>
+                <div>
+                  <h4 className="font-serif font-bold text-lg sm:text-xl text-forest">
+                    Find Browtiful Strokes on Google Maps
+                  </h4>
+                  <p className="text-charcoal/70 text-xs sm:text-sm">
+                    {CONTACT_INFO.address}
+                  </p>
+                </div>
+              </div>
+              <a
+                href={CONTACT_INFO.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-forest hover:bg-forest-light text-cream font-semibold rounded-md transition-all duration-300 text-xs shadow-sm shrink-0 self-start sm:self-auto"
+              >
+                <span>Open in Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-beige/40 shadow-inner bg-white h-[350px] sm:h-[400px]">
+              <iframe
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.892929497551!2d80.2285!3d13.0425!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a5267793eb49fc1%3A0x23fe1f387227b0f9!2sBrowtiful%20Strokes!5e0!3m2!1sen!2sin!4v1729250000000!5m2!1sen!2sin"
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                title="Browtiful Strokes Google Map Location"
+                className="w-full h-full rounded-lg min-h-[250px]"
+              />
+            </div>
           </div>
         </div>
       </div>

@@ -137,7 +137,18 @@ const Footer = () => {
           <div className="space-y-1.5">
             <p className="flex items-start gap-2 leading-relaxed">
               <MapPin className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" />
-              <span><span className="font-semibold text-cream">Address:</span> {CONTACT_INFO.address}</span>
+              <span>
+                <span className="font-semibold text-cream">Address: </span>
+                <a
+                  href={CONTACT_INFO.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-gold transition-colors underline-offset-2 hover:underline"
+                  title="View Browtiful Strokes on Google Maps"
+                >
+                  {CONTACT_INFO.address}
+                </a>
+              </span>
             </p>
           </div>
 

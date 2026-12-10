@@ -6,8 +6,11 @@ export const createOrder = async (orderData) => {
     const mockOrder = {
       _id: 'demo_' + Math.random().toString(36).substr(2, 9),
       ...orderData,
-      paymentStatus: 'PAID',
-      orderStatus: 'PREPARING',
+      paymentMethod: 'UPI_MANUAL',
+      utrNumber: orderData.utrNumber,
+      paymentScreenshot: '/images/fallback.svg',
+      paymentStatus: 'Pending Verification',
+      orderStatus: 'PENDING',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -18,18 +21,24 @@ export const createOrder = async (orderData) => {
     
     return {
       order: mockOrder,
-      razorpayOptions: {
-        key: 'rzp_test_demo',
-        amount: 0,
-        currency: 'INR',
-        name: 'Browtiful Strokes Studio',
-        description: 'Demo Purchase',
-        order_id: 'rzp_order_demo',
-      }
     };
   }
 
-  const response = await client.post('/orders', orderData);
+  const formData = new FormData();
+  formData.append('customerName', orderData.customerName);
+  formData.append('phone', orderData.phone);
+  formData.append('address', JSON.stringify(orderData.address));
+  formData.append('items', JSON.stringify(orderData.items));
+  formData.append('utrNumber', String(orderData.utrNumber || '').trim());
+  if (orderData.paymentScreenshot) {
+    formData.append('paymentScreenshot', orderData.paymentScreenshot);
+  }
+
+  const response = await client.post('/orders', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
   return response.data.data;
 };
 

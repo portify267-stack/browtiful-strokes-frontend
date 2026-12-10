@@ -76,21 +76,24 @@ const AdminDashboard = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'PAID':
+      case 'Payment Verified':
         return (
           <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-successgreen text-successgreen-text border border-successgreen-text/20">
-            PAID
+            {status}
           </span>
         );
       case 'PENDING':
+      case 'Pending Verification':
         return (
           <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-            PENDING
+            {status}
           </span>
         );
       case 'FAILED':
+      case 'Payment Rejected':
         return (
           <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-errorred text-errorred-text border border-errorred-text/20">
-            FAILED
+            {status}
           </span>
         );
       default:

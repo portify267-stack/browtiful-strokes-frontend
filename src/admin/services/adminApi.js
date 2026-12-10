@@ -361,11 +361,85 @@ export const getAdminOrderByIdApi = async (id) => {
   return response?.data?.data || response?.data;
 };
 
+export const verifyOrderPayment = async (orderId, { action, rejectionReason }) => {
+  if (DEMO_MODE) {
+    const existingOrders = JSON.parse(localStorage.getItem('browtiful_strokes_orders') || '[]');
+    const idx = existingOrders.findIndex((o) => o._id === orderId);
+    if (idx !== -1) {
+      existingOrders[idx] = {
+        ...existingOrders[idx],
+        paymentStatus: action === 'APPROVE' ? 'Payment Verified' : 'Payment Rejected',
+        verifiedAt: action === 'APPROVE' ? new Date().toISOString() : null,
+        rejectionReason: action === 'REJECT' ? (rejectionReason?.trim() || 'Payment not received or invalid UTR') : null,
+      };
+      localStorage.setItem('browtiful_strokes_orders', JSON.stringify(existingOrders));
+      return existingOrders[idx];
+    }
+    return null;
+  }
+
+  const response = await adminClient.patch(`/orders/${orderId}/verify`, {
+    action,
+    rejectionReason,
+  });
+  return response?.data?.data || response?.data;
+};
+
+/* ================= PAYMENT SETTINGS APIs ================= */
+export const getPaymentSettingsApi = async () => {
+  if (DEMO_MODE) {
+    try {
+      const stored = localStorage.getItem('browtiful_strokes_payment_settings');
+      if (stored) return JSON.parse(stored);
+    } catch {
+      // Fallback
+    }
+    return {
+      upiId: 'nasheehasathik09@okaxis',
+      payeeName: 'Nasheeha Sathik',
+      displayName: 'Browtiful Strokes',
+      upiPhone: '9360977952',
+      fallbackQrUrl: null,
+    };
+  }
+
+  const response = await adminClient.get('/payment-settings');
+  return response?.data?.data || response?.data;
+};
+
+export const updatePaymentSettingsApi = async (settingsData) => {
+  if (DEMO_MODE) {
+    const payload =
+      settingsData instanceof FormData
+        ? {
+            upiId: settingsData.get('upiId'),
+            payeeName: settingsData.get('payeeName'),
+            displayName: settingsData.get('displayName'),
+            upiPhone: settingsData.get('upiPhone'),
+            fallbackQrUrl:
+              settingsData.get('removeFallbackQr') === 'true'
+                ? null
+                : '/images/fallback.svg',
+          }
+        : settingsData;
+    localStorage.setItem('browtiful_strokes_payment_settings', JSON.stringify(payload));
+    return payload;
+  }
+
+  const isFormData = settingsData instanceof FormData;
+  const response = await adminClient.put('/payment-settings', settingsData, {
+    headers: isFormData
+      ? { 'Content-Type': 'multipart/form-data' }
+      : { 'Content-Type': 'application/json' },
+  });
+  return response?.data?.data || response?.data;
+};
+
 export const getSalesAnalyticsApi = async () => {
   if (DEMO_MODE) {
     const existingOrders = JSON.parse(localStorage.getItem('browtiful_strokes_orders') || '[]');
     const paidOrders = existingOrders.filter(
-      (o) => o.paymentStatus === 'PAID' && o.orderStatus !== 'CANCELLED'
+      (o) => (o.paymentStatus === 'PAID' || o.paymentStatus === 'Payment Verified') && o.orderStatus !== 'CANCELLED'
     );
 
     let totalSales = 0;
@@ -447,7 +521,7 @@ export const getDashboardStatsApi = async () => {
     const totalOrders = existingOrders.length;
     
     const pendingPayments = existingOrders.filter(
-      (o) => o.paymentStatus === 'PENDING'
+      (o) => o.paymentStatus === 'PENDING' || o.paymentStatus === 'Pending Verification'
     ).length;
     
     const recentOrders = existingOrders.slice(0, 5);
@@ -478,7 +552,7 @@ export const getDashboardStatsApi = async () => {
   const totalOrders = ordersRes.pagination?.totalItems || orders.length;
 
   const pendingPayments = orders.filter(
-    (o) => o.paymentStatus === 'PENDING'
+    (o) => o.paymentStatus === 'PENDING' || o.paymentStatus === 'Pending Verification'
   ).length;
 
   const recentOrders = orders.slice(0, 5);
